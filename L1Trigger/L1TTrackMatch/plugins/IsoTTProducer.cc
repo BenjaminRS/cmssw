@@ -52,7 +52,7 @@ private:
   edm::EDGetTokenT<L1TTTrackRefCollectionType> l1TracksToken_;
   edm::EDGetTokenT<l1t::VertexWordCollection> l1PVertexToken_;
   const double minPt_;
-  const double minIsoTPt_;
+  const double minIsoVetoPt_;
   const double maxEta_;
   const double minTQMVAScore_;
   const double minVtxAssoc_;
@@ -67,7 +67,7 @@ IsoTTProducer::IsoTTProducer(const edm::ParameterSet& iConfig)
     : l1TracksToken_(consumes<L1TTTrackRefCollectionType>(iConfig.getParameter<edm::InputTag>("L1TrackInputTag"))),
       l1PVertexToken_(consumes<l1t::VertexWordCollection>(iConfig.getParameter<edm::InputTag>("L1PVertexInputTag"))),
       minPt_(iConfig.getParameter<double>("minPt")),
-      minIsoTPt_(iConfig.getParameter<double>("minIsoTPt")),
+      minIsoVetoPt_(iConfig.getParameter<double>("minIsoVetoPt")),
       maxEta_(iConfig.getParameter<double>("maxEta")),
       minTQMVAScore_(iConfig.getParameter<double>("minTQMVAScore")),
       minVtxAssoc_(iConfig.getParameter<double>("minVtxAssoc")),
@@ -77,6 +77,9 @@ IsoTTProducer::IsoTTProducer(const edm::ParameterSet& iConfig)
       debug_(iConfig.getParameter<bool>("debug")),
       phiShifts_(l1ttripletemu::generatePhiSliceLUT(l1ttripletemu::kNSector)) {
   produces<l1t::IsoTTCollection>("IsolatedTracks");
+  if (minIsoVetoPt_ > minPt_)
+    throw cms::Exception("Configuration")
+        << "IsoTTProducer: minIsoVetoPt (" << minIsoVetoPt_ << ") must be <= minPt (" << minPt_ << ")";
 }
 
 void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
@@ -145,7 +148,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     // for example if we are going to train a network to take that as an input ... to be decided
 
     // Perform cuts based on the configured thresholds:
-    if (ptEmulation < minIsoTPt_)
+    if (ptEmulation < minIsoVetoPt_)
       continue;
     if (etaEmulation < -maxEta_ || etaEmulation > maxEta_)
       continue;
@@ -167,7 +170,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     const auto& trackTuple = tempIsoTracks[i];
     const auto& track = std::get<0>(trackTuple);
     if (std::get<1>(trackTuple) < minPt_)
-      continue; // Skip tracks below the minimum track pT threshold
+      continue;  // Skip tracks below the minimum track pT threshold
     // Check if the track is isolated based on deltaR with other tracks
     bool isIsolated = true;
     for (size_t j = 0; j < tempIsoTracks.size(); ++j) {
@@ -223,7 +226,8 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& description
       edm::InputTag("l1tTrackVertexNNAssociationProducer", "Level1TTTracksSelectedAssociatedEmulation"));
   desc.add<edm::InputTag>("L1PVertexInputTag", edm::InputTag("l1tVertexFinderEmulator", "L1VerticesEmulation"));
   desc.add<double>("minPt", 10.0);
-  desc.add<double>("minIsoTPt", 5.0);
+  desc.add<double>("minIsoVetoPt", 5.0)
+      ->setComment("pT threshold for tracks that can veto a candidate in the isolation cone");
   desc.add<double>("maxEta", 2.5);
   desc.add<double>("minTQMVAScore", 5);  //raw bit scale: 0–7
   desc.add<double>("minVtxAssoc", 6);
