@@ -52,6 +52,7 @@ private:
   edm::EDGetTokenT<L1TTTrackRefCollectionType> l1TracksToken_;
   edm::EDGetTokenT<l1t::VertexWordCollection> l1PVertexToken_;
   const double minPt_;
+  const double minIsoTPt_;
   const double maxEta_;
   const double minTQMVAScore_;
   const double minVtxAssoc_;
@@ -66,6 +67,7 @@ IsoTTProducer::IsoTTProducer(const edm::ParameterSet& iConfig)
     : l1TracksToken_(consumes<L1TTTrackRefCollectionType>(iConfig.getParameter<edm::InputTag>("L1TrackInputTag"))),
       l1PVertexToken_(consumes<l1t::VertexWordCollection>(iConfig.getParameter<edm::InputTag>("L1PVertexInputTag"))),
       minPt_(iConfig.getParameter<double>("minPt")),
+      minIsoTPt_(iConfig.getParameter<double>("minIsoTPt")),
       maxEta_(iConfig.getParameter<double>("maxEta")),
       minTQMVAScore_(iConfig.getParameter<double>("minTQMVAScore")),
       minVtxAssoc_(iConfig.getParameter<double>("minVtxAssoc")),
@@ -143,7 +145,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     // for example if we are going to train a network to take that as an input ... to be decided
 
     // Perform cuts based on the configured thresholds:
-    if (ptEmulation < minPt_)
+    if (ptEmulation < minIsoTPt_)
       continue;
     if (etaEmulation < -maxEta_ || etaEmulation > maxEta_)
       continue;
@@ -164,6 +166,8 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
   for (size_t i = 0; i < tempIsoTracks.size(); ++i) {
     const auto& trackTuple = tempIsoTracks[i];
     const auto& track = std::get<0>(trackTuple);
+    if (std::get<1>(trackTuple) < minPt_)
+      continue; // Skip tracks below the minimum track pT threshold
     // Check if the track is isolated based on deltaR with other tracks
     bool isIsolated = true;
     for (size_t j = 0; j < tempIsoTracks.size(); ++j) {
@@ -182,7 +186,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     l1t::IsoTTWord::isott_eta_t etaHw =
         l1t::IsoTTWord::isott_eta_t(std::get<2>(trackTuple) * ap_ufixed<18, 11>(4096. / M_PI));
     l1t::IsoTTWord::isott_phi_t phiHw =
-        l1t::IsoTTWord::isott_phi_t(std::get<3>(trackTuple) >> 1);  // ap_int<13> wraparound maps [π,2π) to [−π,0)
+        l1t::IsoTTWord::isott_phi_t(std::get<3>(trackTuple) >> 1);  // ap_int<13> wrap around maps [pi,2*pi) to [−pi,0)
 
     //Construct the isolated track object:
     l1t::IsoTTWord isoTT(l1t::IsoTTWord::isott_pt_t(std::get<1>(trackTuple)),
@@ -218,7 +222,8 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& description
       "L1TrackInputTag",
       edm::InputTag("l1tTrackVertexNNAssociationProducer", "Level1TTTracksSelectedAssociatedEmulation"));
   desc.add<edm::InputTag>("L1PVertexInputTag", edm::InputTag("l1tVertexFinderEmulator", "L1VerticesEmulation"));
-  desc.add<double>("minPt", 10);
+  desc.add<double>("minPt", 10.0);
+  desc.add<double>("minIsoTPt", 5.0);
   desc.add<double>("maxEta", 2.5);
   desc.add<double>("minTQMVAScore", 5);  //raw bit scale: 0–7
   desc.add<double>("minVtxAssoc", 6);
