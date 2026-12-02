@@ -9,5 +9,6 @@ l1tIsoTTEmulation = cms.EDProducer('IsoTTProducer',
     minVtxAssoc = cms.double(6),
     deltaR = cms.double(0.1),
     useDZCut = cms.bool(False),
-    dzCut = cms.double(0.3)
+    dzCut = cms.double(0.3),
+    debug = cms.bool(False)
 )
