@@ -148,6 +148,20 @@ gttExtHtSumTable = gttHtSumTable.clone(
     doc = cms.string("GTT Extended Track Missing HT"),
 )
 
+gttIsoTTTable = cms.EDProducer(
+    "SimpleTriggerL1CandidateFlatTableProducer",
+    src = cms.InputTag("l1tIsoTTEmulation", "IsolatedTracks"),
+    name = cms.string("L1IsoTT"),
+    doc = cms.string("GTT Isolated Tracks"),
+    singleton = cms.bool(False), # the number of entries is variable
+    variables = cms.PSet(
+        pt = Var("pt()", float, doc="Isolated Track pt"),
+        eta = Var("eta()", float, doc="Isolated Track eta"),
+        phi = Var("phi()", float, doc="Isolated Trackphi"),
+        mva = Var("mva()", float, doc="Isolated Track MVA quality")
+    )
+)
+
 ### Store Primary Vertex only (first vertex)
 pvtxTable = vtxTable.clone(
     maxLen = cms.uint32(1),
@@ -630,5 +644,6 @@ p2L1TablesTask = cms.Task(
     gttEtSumTable,
     gttHtSumTable,
     gttExtHtSumTable,
+    gttIsoTTTable
 )
 

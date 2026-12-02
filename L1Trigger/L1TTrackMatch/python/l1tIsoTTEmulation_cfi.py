@@ -3,7 +3,7 @@ import FWCore.ParameterSet.Config as cms
 l1tIsoTTEmulation = cms.EDProducer('IsoTTProducer',
     L1TrackInputTag = cms.InputTag("l1tTrackVertexNNAssociationProducer", "Level1TTTracksSelectedAssociatedEmulation"),
     L1PVertexInputTag = cms.InputTag("l1tVertexFinderEmulator", "L1VerticesEmulation"),
-    minPt = cms.double(2.5),
+    minPt = cms.double(10),
     maxEta = cms.double(2.5),
     minTQMVAScore = cms.double(5),
     minVtxAssoc = cms.double(6),

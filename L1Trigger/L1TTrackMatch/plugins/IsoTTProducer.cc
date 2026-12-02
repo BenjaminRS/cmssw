@@ -2,7 +2,7 @@
 // Class:        IsoTTProducer
 // Description:  Creates isolated track candidates from L1T tracker tracks alone: Isolated Track Trigger (IsoTT)
 // Inputs:       edm::RefVector<std::vector<TTTrack<Ref_Phase2TrackerDigi_>>> - GTT-converted tracks
-// Outputs:      l1t::IsoTTCollection (std::vector<l1t::IsoTTWord>) - one 64-bit word per isolated track
+// Outputs:      l1t::IsoTTCollection (std::vector<l1t::IsoTTWord>): "IsolatedTracks" - one 64-bit word per isolated track
 // Author:       Benjamin Radburn-Smith
 // Created:      November 2026
 
@@ -138,9 +138,9 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
 
     // Track vertex association:
     double vtxAssocEmulation = 10;  // Set to max as we can take tracks from process.l1tTrackVertexNNAssociationProducer
-    // minVtxAssoc must stay =< 10
+    // minVtxAssoc must stay <= 10
     // use the associationModel = cms.string("L1TNNVtx_Assoc_Model_v0") if we want to run association within the class;
-    // for example if we are goig to train a network to take that as an input ... to be decided
+    // for example if we are going to train a network to take that as an input ... to be decided
 
     // Perform cuts based on the configured thresholds:
     if (ptEmulation < minPt_)
@@ -209,7 +209,7 @@ void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) const {
                                  << "Track eta: " << isoTT.eta() << "\t"
                                  << "Track phi: " << isoTT.phi() << "\t"
                                  << "MVA Quality: " << isoTT.mvaQuality() << "\t"
-                                 << "Unassigned: " << isoTT.unassigned() << "\n";
+                                 << "Unassigned: " << isoTT.unassigned();
 }
 
 void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& descriptions) {
@@ -218,7 +218,7 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& description
       "L1TrackInputTag",
       edm::InputTag("l1tTrackVertexNNAssociationProducer", "Level1TTTracksSelectedAssociatedEmulation"));
   desc.add<edm::InputTag>("L1PVertexInputTag", edm::InputTag("l1tVertexFinderEmulator", "L1VerticesEmulation"));
-  desc.add<double>("minPt", 2.5);
+  desc.add<double>("minPt", 10);
   desc.add<double>("maxEta", 2.5);
   desc.add<double>("minTQMVAScore", 5);  //raw bit scale: 0–7
   desc.add<double>("minVtxAssoc", 6);
