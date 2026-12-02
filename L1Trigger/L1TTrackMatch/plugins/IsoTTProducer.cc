@@ -2,7 +2,7 @@
 // Class:        IsoTTProducer
 // Description:  Creates isolated track candidates from L1T tracker tracks alone: Isolated Track Trigger (IsoTT)
 // Inputs:       edm::RefVector<std::vector<TTTrack<Ref_Phase2TrackerDigi_>>> - GTT-converted tracks
-// Outputs:      l1t::IsoTTCollection (std::vector<l1t::IsoTTWord>), instance "IsolatedTracks" - one 64-bit word per isolated track
+// Outputs:      l1t::IsoTTCollection (std::vector<l1t::IsoTTWord>) - one 64-bit word per isolated track
 // Author:       Benjamin Radburn-Smith
 // Created:      November 2026
 
@@ -32,7 +32,6 @@
 
 // System include files
 #include <vector>
-#include <sstream>
 #include <iomanip>
 
 // hls include files
@@ -49,7 +48,7 @@ public:
 
 private:
   void produce(edm::Event&, const edm::EventSetup&) override;
-  const void IsoTTProducerDebug(const l1t::IsoTTWord&);
+  void IsoTTProducerDebug(const l1t::IsoTTWord&) const;
   edm::EDGetTokenT<L1TTTrackRefCollectionType> l1TracksToken_;
   edm::EDGetTokenT<l1t::VertexWordCollection> l1PVertexToken_;
   const double minPt_;
@@ -139,9 +138,9 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
 
     // Track vertex association:
     double vtxAssocEmulation = 10;  // Set to max as we can take tracks from process.l1tTrackVertexNNAssociationProducer
-    // use the associationModel = cms.string("L1TNNVtx_Assoc_Model_v0")
-    // if we want to run association within the class; for example if we are goig to train a network to take that as an input...
-    // to be decided
+    // minVtxAssoc must stay =< 10
+    // use the associationModel = cms.string("L1TNNVtx_Assoc_Model_v0") if we want to run association within the class;
+    // for example if we are goig to train a network to take that as an input ... to be decided
 
     // Perform cuts based on the configured thresholds:
     if (ptEmulation < minPt_)
@@ -202,7 +201,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
   iEvent.put(std::move(IsoTTContainer), "IsolatedTracks");
 }
 
-const void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) {
+void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) const {
   if (!debug_)
     return;
   edm::LogPrint("IsoTTProducer") << std::fixed << std::setprecision(3) << "-- IsoTTProducerDebug --\t"
