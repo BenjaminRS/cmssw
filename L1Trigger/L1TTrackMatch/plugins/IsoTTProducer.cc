@@ -1,8 +1,8 @@
 // Package:      L1Trigger/L1TTrackMatch
 // Class:        IsoTTProducer
 // Description:  Creates isolated track candidates from L1T tracker tracks alone: Isolated Track Trigger (IsoTT)
-// Inputs:       std::vector<TTTrack> - Inherits from the bit-accurate TTTrack_TrackWord, used for emulation purposes.
-// Outputs:      std::vector<TTTrackRef> - A collection of TTTrack Refs selected from cuts on the TTTrack_TrackWord properties that are isolated track candidates
+// Inputs:       edm::RefVector<std::vector<TTTrack<Ref_Phase2TrackerDigi_>>> - GTT-converted tracks
+// Outputs:      l1t::IsoTTCollection (std::vector<l1t::IsoTTWord>), instance "IsolatedTracks" - one 64-bit word per isolated track
 // Author:       Benjamin Radburn-Smith
 // Created:      November 2026
 
@@ -29,8 +29,11 @@
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
 #include "FWCore/ParameterSet/interface/ParameterSetDescription.h"
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
+
+// System include files
 #include <vector>
 #include <sstream>
+#include <iomanip>
 
 // hls include files
 #include <ap_int.h>
@@ -42,10 +45,11 @@ public:
   typedef TTTrack<Ref_Phase2TrackerDigi_> L1TTTrackType;
   typedef std::vector<L1TTTrackType> L1TTTrackCollectionType;
   typedef edm::RefVector<L1TTTrackCollectionType> L1TTTrackRefCollectionType;
-  void IsoTTProducerDebug(const l1t::IsoTTWord&);
   static void fillDescriptions(edm::ConfigurationDescriptions& descriptions);
 
 private:
+  void produce(edm::Event&, const edm::EventSetup&) override;
+  const void IsoTTProducerDebug(const l1t::IsoTTWord&);
   edm::EDGetTokenT<L1TTTrackRefCollectionType> l1TracksToken_;
   edm::EDGetTokenT<l1t::VertexWordCollection> l1PVertexToken_;
   const double minPt_;
@@ -56,7 +60,6 @@ private:
   const bool useDZCut_;
   const double dzCut_;
   const bool debug_;
-  void produce(edm::Event&, const edm::EventSetup&) override;
   const std::vector<l1ttripletemu::global_phi_t> phiShifts_;
 };
 
@@ -147,9 +150,10 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
       continue;
     if (TQMVAEmulation < minTQMVAScore_)
       continue;
-    if (useDZCut_ && (std::abs(track->getZ0() - primaryVertex.z0()) > dzCut_))
-      continue;
-    else if (vtxAssocEmulation < minVtxAssoc_)
+    if (useDZCut_) {
+      if (std::abs(track->getZ0() - primaryVertex.z0()) > dzCut_)
+        continue;
+    } else if (vtxAssocEmulation < minVtxAssoc_)
       continue;
 
     // If the track passes all cuts, store it temporarily along with its pT, eta, phi and MVA:
@@ -198,7 +202,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
   iEvent.put(std::move(IsoTTContainer), "IsolatedTracks");
 }
 
-void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) {
+const void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) {
   if (!debug_)
     return;
   edm::LogPrint("IsoTTProducer") << std::fixed << std::setprecision(3) << "-- IsoTTProducerDebug --\t"
@@ -223,7 +227,7 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& description
   desc.add<bool>("useDZCut", false);
   desc.add<double>("dzCut", 0.3);
   desc.add<bool>("debug", false);
-  descriptions.add("l1tIsoTTEmulator", desc);
+  descriptions.add("l1tIsoTTEmulation", desc);
 }
 
 DEFINE_FWK_MODULE(IsoTTProducer);
