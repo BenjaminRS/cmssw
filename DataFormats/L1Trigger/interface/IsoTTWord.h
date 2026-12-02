@@ -16,15 +16,15 @@
 namespace l1t {
     class IsoTTWord {
     public:
-        static constexpr double MAX_ETA = 8.;
+        static constexpr double ETAPHI_LSB = M_PI / (1 << 12);  // l1tGTScales eta_lsb / phi_lsb
 
         enum IsoTTBitWidths {
-            kPtSize = 12,           // Width of the IsoTT pT
-            kPtMagSize = 10,        // Width of the IsoTT pT magnitude (unsigned)
+            kPtSize = 16,           // Width of the IsoTT pT
+            kPtMagSize = 11,        // Width of the IsoTT pT magnitude (unsigned)
             kEtaSize = 14,          // Width of the IsoTT eta
-            kPhiSize = 16,          // Width of the IsoTT phi
+            kPhiSize = 13,          // Width of the IsoTT phi
             kMVAQualitySize = 3,    // Width of the IsoTT track quality MVA
-            kUnassignedSize = 19,    // Width of the unassigned bits
+            kUnassignedSize = 18,    // Width of the unassigned bits
             // Complete output word size:
             kIsoTTWordSize = kPtSize + kEtaSize + kPhiSize + kMVAQualitySize + kUnassignedSize //64b            
         };
@@ -90,12 +90,8 @@ namespace l1t {
 
         // Getters returning unpacked and converted values for the individual components:
         double pt() const { return ptWord().to_double(); }
-        double eta() const {
-            return unpackSignedValue(etaBits(), IsoTTBitWidths::kEtaSize, MAX_ETA / (1 << IsoTTBitWidths::kEtaSize)); // TODO: Double check should this be MAX_ETA or 2. ?
-        }
-        double phi() const { 
-            return unpackSignedValue(phiBits(), IsoTTBitWidths::kPhiSize, (2. * M_PI) / (1 << IsoTTBitWidths::kPhiSize));
-        }
+        double eta() const { return etaWord().to_int() * ETAPHI_LSB; }
+        double phi() const { return phiWord().to_int() * ETAPHI_LSB; }
         unsigned int mvaQuality() const { return mvaQualityWord().to_uint(); }
         unsigned int unassigned() const { return unassignedWord().to_uint(); }
 
@@ -111,20 +107,10 @@ namespace l1t {
         template <class packVarType>
         void packIntoWord(unsigned int& currentOffset, unsigned int wordChunkSize, const packVarType& packVar);
 
-        double unpackSignedValue(unsigned int bits, unsigned int nBits, double lsb) const {
-            int isign = 1;
-            unsigned int digitized_maximum = (1 << nBits) - 1;
-            if (bits & (1 << (nBits - 1))) {  // check the sign
-                isign = -1;
-                bits = (1 << (nBits + 1)) - bits;  // if negative, flip everything for two's complement encoding
-            }
-            return (double(bits & digitized_maximum) + 0.5) * lsb * isign;
-        }
-
         isottword_bs_t isottWord_;
     };
 
     typedef std::vector<l1t::IsoTTWord> IsoTTCollection;
-}
+} // namespace l1t
 
 #endif

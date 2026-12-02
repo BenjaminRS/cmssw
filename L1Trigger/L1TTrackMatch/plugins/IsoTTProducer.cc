@@ -30,6 +30,7 @@
 #include "FWCore/ParameterSet/interface/ParameterSetDescription.h"
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
 #include <vector>
+#include <sstream>
 
 // hls include files
 #include <ap_int.h>
@@ -54,6 +55,7 @@ class IsoTTProducer : public edm::stream::EDProducer<> {
       const double deltaR_;
       const bool useDZCut_;
       const double dzCut_;
+      const bool debug_;
       void produce(edm::Event &, const edm::EventSetup &) override;   
       const std::vector<l1ttripletemu::global_phi_t> phiShifts_;
       std::stringstream log_;
@@ -69,6 +71,7 @@ IsoTTProducer::IsoTTProducer(const edm::ParameterSet &iConfig):
     deltaR_(iConfig.getParameter<double>("deltaR")),
     useDZCut_(iConfig.getParameter<bool>("useDZCut")),
     dzCut_(iConfig.getParameter<double>("dzCut")),
+    debug_(iConfig.getParameter<bool>("debug")),
     phiShifts_(l1ttripletemu::generatePhiSliceLUT(l1ttripletemu::kNSector)) {
         produces<l1t::IsoTTCollection>("IsolatedTracks");
         log_.setf(std::ios::fixed, std::ios::floatfield);
@@ -129,7 +132,7 @@ void IsoTTProducer::produce(edm::Event &iEvent, const edm::EventSetup &iSetup) {
       TTTrack_TrackWord::qualityMVA_t TQMVAEmulation = track->getMVAQualityBits();
 
       // Track vertex association:
-      ap_uint<3> vtxAssocEmulation = 999; // Set to max as we can take tracks from process.l1tTrackVertexNNAssociationProducer
+      ap_uint<3> vtxAssocEmulation = 9; // Set to max as we can take tracks from process.l1tTrackVertexNNAssociationProducer
       // use the associationModel = cms.string("L1TNNVtx_Assoc_Model_v0")
       // if we want to run association within the class; for example if we are goig to train a network to take that as an input...
       // to be decided
@@ -189,12 +192,15 @@ void IsoTTProducer::produce(edm::Event &iEvent, const edm::EventSetup &iSetup) {
 }
 
 void IsoTTProducer::IsoTTProducerDebug(const l1t::IsoTTWord& isoTT) {
-  log_ << "-- IsoTTProducerDebug --\n";
-  log_ << "Track pt: " << isoTT.pt() << "\n";
-  log_ << "Track eta: " << isoTT.eta() << "\n";
-  log_ << "MVA Quality: " << isoTT.mvaQuality() << "\n";
+  if (!debug_) return;
+  log_ << "-- IsoTTProducerDebug --\t";
+  log_ << "Track pt: " << isoTT.pt() << "\t";
+  log_ << "Track eta: " << isoTT.eta() << "\t";
+  log_ << "Track phi: " << isoTT.phi() << "\t";
+  log_ << "MVA Quality: " << isoTT.mvaQuality() << "\t";
   log_ << "Unassigned: " << isoTT.unassigned() << "\n";
   edm::LogPrint("IsoTTProducer") << log_.str();
+  log_.clear();
 }
 
 void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions &descriptions) {
@@ -208,6 +214,7 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions &description
     desc.add<double>("deltaR", 0.1);
     desc.add<bool>("useDZCut", false);
     desc.add<double>("dzCut", 0.3);
+    desc.add<bool>("debug", false);
     descriptions.add("isoTTEmulator", desc);
 }
 
