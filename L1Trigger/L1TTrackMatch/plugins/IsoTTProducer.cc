@@ -29,6 +29,7 @@
 #include "FWCore/ParameterSet/interface/ParameterSet.h"
 #include "FWCore/ParameterSet/interface/ParameterSetDescription.h"
 #include "FWCore/MessageLogger/interface/MessageLogger.h"
+#include "FWCore/Utilities/interface/Exception.h"
 
 // System include files
 #include <vector>
@@ -178,7 +179,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
         continue;
       const auto& otherTrackTuple = tempIsoTracks[j];
       const auto& otherTrackRef = std::get<0>(otherTrackTuple);
-      if (deltaR(*track, *otherTrackRef) < deltaR_) {
+      if (deltaR(*track, *otherTrackRef) < deltaR_) { // TODO: move away from floating point comparison for isolation
         isIsolated = false;
         break;
       }
@@ -189,7 +190,7 @@ void IsoTTProducer::produce(edm::Event& iEvent, const edm::EventSetup& iSetup) {
     l1t::IsoTTWord::isott_eta_t etaHw =
         l1t::IsoTTWord::isott_eta_t(std::get<2>(trackTuple) * ap_ufixed<18, 11>(4096. / M_PI));
     l1t::IsoTTWord::isott_phi_t phiHw =
-        l1t::IsoTTWord::isott_phi_t(std::get<3>(trackTuple) >> 1);  // ap_int<13> wrap around maps [pi,2*pi) to [−pi,0)
+        l1t::IsoTTWord::isott_phi_t(std::get<3>(trackTuple) >> 1);  // ap_int<13> wrap around maps [pi,2*pi) to [-pi,0)
 
     //Construct the isolated track object:
     l1t::IsoTTWord isoTT(l1t::IsoTTWord::isott_pt_t(std::get<1>(trackTuple)),
@@ -229,7 +230,7 @@ void IsoTTProducer::fillDescriptions(edm::ConfigurationDescriptions& description
   desc.add<double>("minIsoVetoPt", 5.0)
       ->setComment("pT threshold for tracks that can veto a candidate in the isolation cone");
   desc.add<double>("maxEta", 2.5);
-  desc.add<double>("minTQMVAScore", 5);  //raw bit scale: 0–7
+  desc.add<double>("minTQMVAScore", 5);  //raw bit scale: 0-7
   desc.add<double>("minVtxAssoc", 6);
   desc.add<double>("deltaR", 0.1);
   desc.add<bool>("useDZCut", false);
